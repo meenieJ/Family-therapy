@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가족치료 기말고사 키워드 암기장</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .tab-active {
+      border-bottom: 3px solid #4f46e5;
+      color: #4f46e5;
+      font-weight: 700;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+          <span class="bg-indigo-600 text-white text-xs px-2 py-1 rounded-md">단답형 대비</span>
+          가족치료 기말고사 키워드 암기 어플
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">총 85문항 · 7개 전 영역 수록 · 자동 오답노트 지원</p>
+      </div>
+      <div class="flex items-center gap-3 text-sm">
+        <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-medium border border-emerald-200">
+          암기완료 <strong id="mastered-count">0</strong> / 85
+        </span>
+        <span class="bg-rose-50 text-rose-700 px-2.5 py-1 rounded-full font-medium border border-rose-200">
+          오답노트 <strong id="wrong-count">0</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-4 flex gap-6 text-sm font-medium text-slate-500 overflow-x-auto">
+      <button onclick="switchTab('quiz')" id="tab-quiz" class="py-3 whitespace-nowrap tab-active">
+        📝 실전 퀴즈 풀기
+      </button>
+      <button onclick="switchTab('wrong')" id="tab-wrong" class="py-3 whitespace-nowrap hover:text-slate-800">
+        🚨 오답 노트 (<span id="tab-wrong-badge">0</span>)
+      </button>
+      <button onclick="switchTab('dict')" id="tab-dict" class="py-3 whitespace-nowrap hover:text-slate-800">
+        📚 전체 용어 암기장 (85개)
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+    <!-- TAB 1: QUIZ -->
+    <section id="view-quiz" class="fade-in space-y-5">
+      <!-- Filter & Controls -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="category-select" class="text-sm font-semibold text-slate-700">영역 선택:</label>
+          <select id="category-select" onchange="initQuiz()" class="text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">전체 영역 (85문항)</option>
+            <option value="1. 가족치료의 발달과 기초">1. 가족치료의 발달과 기초 (13)</option>
+            <option value="2. 보웬의 다세대 가족치료">2. 보웬의 다세대 가족치료 (13)</option>
+            <option value="3. 사티어의 경험적 가족치료">3. 사티어의 경험적 가족치료 (13)</option>
+            <option value="4. 구조적 가족치료">4. 구조적 가족치료 (13)</option>
+            <option value="5. 전략적 가족치료">5. 전략적 가족치료 (13)</option>
+            <option value="6. 해결중심 가족치료">6. 해결중심 가족치료 (11)</option>
+            <option value="7. 이야기치료">7. 이야기치료 (9)</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer">
+            <input type="checkbox" id="shuffle-toggle" checked onchange="initQuiz()" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            문제 섞기
+          </label>
+          <button onclick="resetAllProgress()" class="text-xs text-slate-400 hover:text-rose-600 underline">
+            기록 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-xs font-medium text-slate-500">
+          <span id="quiz-progress-text">문제 1 / 85</span>
+          <span id="quiz-score-text">현재 세션 정답률: 0%</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+          <div id="quiz-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div id="quiz-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between gap-2">
+          <span id="q-category" class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100">
+            영역명
+          </span>
+          <span id="q-status-badge" class="text-xs font-medium text-slate-400"></span>
+        </div>
+
+        <div class="space-y-3">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">다음 설명에 해당하는 핵심 키워드를 입력하세요</p>
+          <p id="q-description" class="text-lg sm:text-xl font-medium text-slate-800 leading-relaxed break-keep">
+            문제 설명이 여기에 표시됩니다.
+          </p>
+        </div>
+
+        <!-- Hint Box -->
+        <div id="hint-box" class="hidden bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 text-sm text-amber-800 flex items-center gap-2">
+          <span>💡 초성 힌트:</span>
+          <strong id="hint-text" class="tracking-widest font-bold text-base"></strong>
+        </div>
+
+        <!-- Input Area -->
+        <form onsubmit="handleAnswerSubmit(event)" class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              id="answer-input"
+              autocomplete="off"
+              placeholder="정답 키워드를 입력하세요 (예: 자기분화)"
+              class="flex-1 text-base border-2 border-slate-300 rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-600 transition-colors"
+            />
+            <button
+              type="submit"
+              id="submit-btn"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors shadow-sm whitespace-nowrap"
+            >
+              정답 확인
+            </button>
+          </div>
+        </form>
+
+        <!-- Feedback Area -->
+        <div id="feedback-box" class="hidden rounded-xl p-4 border space-y-2">
+          <div class="flex items-center justify-between">
+            <p id="feedback-title" class="font-bold text-base"></p>
+            <button id="override-correct-btn" onclick="markCurrentAsCorrect()" class="hidden text-xs bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-2.5 py-1 rounded-md font-medium">
+              내 답안 정답 처리하기
+            </button>
+          </div>
+          <p id="feedback-answer" class="text-sm"></p>
+          <p id="feedback-note" class="text-xs opacity-80"></p>
+        </div>
+
+        <!-- Bottom Action Buttons -->
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="showHint()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3.5 py-2 rounded-lg transition-colors">
+              💡 초성 힌트
+            </button>
+            <button type="button" onclick="skipQuestion()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3.5 py-2 rounded-lg transition-colors">
+              모르겠음 (정답 보기)
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="prevQuestion()" class="text-sm border border-slate-300 hover:bg-slate-50 text-slate-600 font-medium px-3.5 py-2 rounded-lg transition-colors">
+              ← 이전
+            </button>
+            <button type="button" id="next-btn" onclick="nextQuestion()" class="text-sm bg-slate-800 hover:bg-slate-900 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+              다음 문제 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completion Screen -->
+      <div id="quiz-complete-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center space-y-5">
+        <div class="text-4xl">🎉</div>
+        <h2 class="text-2xl font-bold text-slate-900">선택한 영역의 문제를 모두 풀었습니다!</h2>
+        <p id="complete-summary" class="text-slate-600 text-sm"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="initQuiz()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm">
+            같은 영역 다시 풀기
+          </button>
+          <button onclick="switchTab('wrong')" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm">
+            오답 노트 복습하러 가기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WRONG NOTE -->
+    <section id="view-wrong" class="hidden fade-in space-y-5">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">🚨 오답 노트 집중 복습</h2>
+          <p class="text-xs text-slate-500 mt-0.5">퀴즈에서 틀렸거나 '정답 보기'로 넘긴 문제들이 자동 저장됩니다. 복습 퀴즈에서 맞히면 오답 노트에서 자동 졸업합니다.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="start-wrong-quiz-btn" onclick="startWrongQuizMode()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm whitespace-nowrap">
+            오답만 퀴즈로 다시 풀기
+          </button>
+          <button onclick="clearWrongNotes()" class="text-xs text-slate-400 hover:text-slate-700 border border-slate-200 px-3 py-2.5 rounded-xl whitespace-nowrap">
+            전체 비우기
+          </button>
+        </div>
+      </div>
+
+      <!-- Wrong Quiz Interactive Box (Hidden by default) -->
+      <div id="wrong-quiz-box" class="hidden bg-rose-50/60 border-2 border-rose-200 rounded-2xl p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold bg-rose-600 text-white px-2.5 py-1 rounded-md">오답 집중 테스트 모드</span>
+          <button onclick="closeWrongQuizMode()" class="text-xs text-slate-500 hover:text-slate-800 underline">목록 보기로 돌아가기</button>
+        </div>
+        <div class="space-y-2">
+          <span id="wq-category" class="text-xs font-semibold text-rose-700"></span>
+          <p id="wq-description" class="text-lg font-medium text-slate-900 leading-relaxed"></p>
+        </div>
+        <div id="wq-hint-box" class="hidden bg-white border border-amber-200 rounded-lg px-3.5 py-2 text-sm text-amber-800">
+          💡 초성 힌트: <strong id="wq-hint-text" class="tracking-widest"></strong>
+        </div>
+        <form onsubmit="handleWrongQuizSubmit(event)" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="wq-input" autocomplete="off" placeholder="정답 키워드를 입력하세요" class="flex-1 bg-white border-2 border-rose-300 rounded-xl px-4 py-2.5 focus:outline-none focus:border-rose-600" />
+          <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-5 py-2.5 rounded-xl">정답 확인</button>
+        </form>
+        <div id="wq-feedback" class="hidden rounded-xl p-3.5 text-sm border"></div>
+        <div class="flex justify-between items-center pt-1">
+          <button type="button" onclick="showWrongHint()" class="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-slate-700">💡 초성 힌트</button>
+          <button type="button" onclick="nextWrongQuestion()" class="text-xs bg-slate-800 text-white px-4 py-2 rounded-lg font-medium">다음 오답 문제 →</button>
+        </div>
+      </div>
+
+      <!-- Wrong Items List -->
+      <div id="wrong-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: DICTIONARY -->
+    <section id="view-dict" class="hidden fade-in space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 justify-between">
+        <div class="flex flex-wrap gap-2 flex-1">
+          <select id="dict-category-filter" onchange="renderDictionary()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-slate-50">
+            <option value="ALL">전체 영역 (85개)</option>
+            <option value="1. 가족치료의 발달과 기초">1. 가족치료의 발달과 기초</option>
+            <option value="2. 보웬의 다세대 가족치료">2. 보웬의 다세대 가족치료</option>
+            <option value="3. 사티어의 경험적 가족치료">3. 사티어의 경험적 가족치료</option>
+            <option value="4. 구조적 가족치료">4. 구조적 가족치료</option>
+            <option value="5. 전략적 가족치료">5. 전략적 가족치료</option>
+            <option value="6. 해결중심 가족치료">6. 해결중심 가족치료</option>
+            <option value="7. 이야기치료">7. 이야기치료</option>
+          </select>
+          <input type="text" id="dict-search" oninput="renderDictionary()" placeholder="키워드 또는 설명 검색..." class="text-sm border border-slate-300 rounded-lg px-3 py-2 flex-1 min-w-[180px]" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg cursor-pointer select-none">
+          <input type="checkbox" id="blind-mode-toggle" onchange="renderDictionary()" class="rounded text-indigo-600" />
+          🙈 키워드 가리기 (셀프 테스트)
+        </label>
+      </div>
+
+      <div id="dict-list-container" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    // 총 85문제 데이터베이스 (시험 출제범위 7개 영역 완벽 반영)
+    const QUESTIONS = [
+      // 1. 가족치료의 발달과 기초 (13문항)
+      {
+        id: 1,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "순환적 인과성",
+        aliases: ["순환적인과성", "순환적 인과론", "순환적인과론"],
+        desc: "사건의 원인과 결과가 일직선상으로 이어지는 것이 아니라, A가 B에 영향을 주고 B가 다시 A에 영향을 미치며 상호 순환적으로 작용한다고 보는 체계론적 관점이다."
+      },
+      {
+        id: 2,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "일반체계이론",
+        aliases: ["일반체계 이론", "체계이론"],
+        desc: "생물학자 버탈란피(Bertalanffy)가 제시한 이론으로, 전체는 부분의 합보다 크며 가족을 하나의 유기적 체계로 보고 부분들 간의 상호작용과 관계성을 강조한다."
+      },
+      {
+        id: 3,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "항상성",
+        aliases: ["가족항상성", "가족 항상성"],
+        desc: "가족 체계가 외부의 변화나 스트레스에 맞서 기존의 익숙한 평형 상태와 안정을 유지하려는 자기조절적 성향으로, 때로는 역기능적 증상을 유지시키는 기제로도 작용한다."
+      },
+      {
+        id: 4,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "부적 피드백",
+        aliases: ["부적피드백", "음성 피드백", "음성피드백"],
+        desc: "체계가 정해진 기준이나 규칙에서 벗어났을 때 이를 다시 원래의 안정된 상태(항상성)로 되돌려 편차를 줄이려는 피드백 기제이다."
+      },
+      {
+        id: 5,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "정적 피드백",
+        aliases: ["정적피드백", "양성 피드백", "양성피드백"],
+        desc: "체계 내의 변화나 편차를 더욱 증폭시켜 기존의 평형 상태를 깨고 새로운 구조나 변화로 나아가도록 촉진하는 피드백 기제이다."
+      },
+      {
+        id: 6,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "1차 사이버네틱스",
+        aliases: ["1차사이버네틱스", "일차 사이버네틱스", "제1차 사이버네틱스"],
+        desc: "치료자가 가족 체계의 외부에서 객관적인 관찰자 입장을 취하며, 가족의 항상성과 규칙, 피드백 고리를 분석하고 통제·교정할 수 있다고 보는 초기 사이버네틱스 관점이다."
+      },
+      {
+        id: 7,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "2차 사이버네틱스",
+        aliases: ["2차사이버네틱스", "이차 사이버네틱스", "제2차 사이버네틱스"],
+        desc: "치료자 역시 관찰 대상인 가족과 상호작용하며 새로운 치료 체계를 함께 구성하는 '관찰하는 체계'의 일부라고 보는 후기 사이버네틱스 관점이다."
+      },
+      {
+        id: 8,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "가족생활주기",
+        aliases: ["가족생활 주기", "가족발달주기"],
+        desc: "독립된 성인기, 결혼, 자녀 출산과 양육, 청소년기 자녀, 자녀의 독립(진수기), 노년기에 이르기까지 가족이 시간의 흐름에 따라 겪는 발달 단계와 과업을 뜻한다."
+      },
+      {
+        id: 9,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "사회구성주의",
+        aliases: ["사회 구성주의"],
+        desc: "객관적이고 절대적인 실재가 따로 존재하는 것이 아니라, 사람들의 사회적 상호작용과 언어, 문화적 맥락 속에서 현실과 의미가 구성된다고 보는 포스트모던 철학이다."
+      },
+      {
+        id: 10,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "가족의 자원",
+        aliases: ["가족자원", "자원"],
+        desc: "가족이 위기나 스트레스 상황에 직면했을 때 이를 극복하고 적응하는 데 활용할 수 있는 내적·외적 강점, 지지망, 경제적·정서적 역량을 의미한다."
+      },
+      {
+        id: 11,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "이중구속",
+        aliases: ["이중 구속", "더블바인드"],
+        desc: "베이트슨(Bateson) 등이 제시한 개념으로, 친밀한 관계에서 언어적 메시지와 비언어적 메시지가 서로 모순되어 어느 쪽을 따르더라도 처벌받거나 실패하게 되는 의사소통 딜레마이다."
+      },
+      {
+        id: 12,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "지목된 환자",
+        aliases: ["IP", "증상보유자", "확인된 환자"],
+        desc: "가족 체계 전체의 역기능이나 갈등이 한 개인에게 집중되어 드러남으로써 가족으로부터 '문제가 있는 사람'으로 규정된 구성원(IP)을 가리킨다."
+      },
+      {
+        id: 13,
+        category: "1. 가족치료의 발달과 기초",
+        answer: "경계",
+        aliases: ["체계 경계", "가족 경계"],
+        desc: "체계와 외부 환경, 또는 가족 내 하위체계들을 구분 짓는 보이지 않는 심리적·정서적 장벽으로, 정보와 에너지의 교환 정도를 조절한다."
+      },
+
+      // 2. 보웬의 다세대 가족치료 (13문항)
+      {
+        id: 14,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "자기분화",
+        aliases: ["자아분화", "분화"],
+        desc: "보웬 이론의 핵심 개념으로, 정신내적으로는 사고와 감정을 분리할 수 있는 능력이며, 대인관계적으로는 타인과의 친밀감을 유지하면서도 자율성과 독립적 정체성을 지키는 능력이다."
+      },
+      {
+        id: 15,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "삼각관계",
+        aliases: ["삼각화", "정서적 삼각관계"],
+        desc: "두 사람 사이의 불안과 긴장이 높아질 때 이를 완화하기 위해 제3자나 특정 대상을 끌어들이는 세 사람 간의 정서적 역동으로, 인간관계의 가장 작은 안정된 단위이다."
+      },
+      {
+        id: 16,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "핵가족 정서체계",
+        aliases: ["핵가족정서체계", "핵가족 정서과정"],
+        desc: "한 세대 내의 핵가족에서 미분화로 인해 발생하는 정서적 역동으로, 부부 갈등, 배우자 한쪽의 역기능, 자녀에 대한 투사(손상), 정서적 거리두기의 4가지 패턴으로 나타난다."
+      },
+      {
+        id: 17,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "가족투사과정",
+        aliases: ["가족투사", "가족 투사과정"],
+        desc: "부모가 자신의 미분화와 불안을 해결하기 위해 특정 자녀에게 과도한 관심을 쏟거나 취약한 존재로 여김으로써, 부모의 미숙함을 그 자녀에게 전가하는 과정이다."
+      },
+      {
+        id: 18,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "다세대 전수과정",
+        aliases: ["다세대전수과정", "다세대 전수"],
+        desc: "가족투사과정이 여러 세대에 걸쳐 반복되면서 특정 가계 계통의 자기분화 수준이 점차 낮아지고, 결국 심각한 정신병리나 역기능이 발현되는 현상이다."
+      },
+      {
+        id: 19,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "정서적 단절",
+        aliases: ["정서적단절"],
+        desc: "원가족과의 해결되지 않은 정서적 애착과 불안을 다루기 위해 물리적으로 멀리 떠나거나 연락을 끊고 심리적 거리를 둠으로써 관계를 회피하는 방식이다."
+      },
+      {
+        id: 20,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "형제순위",
+        aliases: ["출생순위"],
+        desc: "토만(Toman)의 연구를 수용한 개념으로, 가족 내 출생 순위에 따라 특정한 성격 특성과 역할 기대가 형성되며 이는 결혼 후 배우자와의 상호작용에도 영향을 미친다."
+      },
+      {
+        id: 21,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "사회적 정서과정",
+        aliases: ["사회적정서과정", "사회적 퇴행"],
+        desc: "가족 내 정서과정이 사회 전체로 확장된 개념으로, 사회가 만성적 불안에 직면할 때 합리적 사고보다 감정적 반응이 우세해지며 퇴행하는 현상을 설명한다."
+      },
+      {
+        id: 22,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "탈삼각화",
+        aliases: ["탈삼각관계"],
+        desc: "치료자가 부부나 가족의 정서적 갈등에 휘말려 어느 한쪽 편을 들지 않고 중립적·객관적 위치를 유지함으로써, 가족 스스로 불안을 직면하고 분화하도록 돕는 기법이다."
+      },
+      {
+        id: 23,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "나의 입장",
+        aliases: ["나 입장", "I-position", "나-입장"],
+        desc: "상대방을 비난하거나 방어하지 않고, 자신이 무엇을 느끼고 생각하며 무엇을 원하고 행동할 것인지를 차분하고 분명하게 표현하는 분화된 의사소통 기법이다."
+      },
+      {
+        id: 24,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "가계도",
+        aliases: ["제노그램"],
+        desc: "3세대 이상에 걸친 가족 구성원의 정보, 출생·사망·결혼 등의 사건, 그리고 세대 간 반복되는 정서적 관계 패턴을 표준화된 기호로 도식화한 평가 도구이다."
+      },
+      {
+        id: 25,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "과정질문",
+        aliases: ["과정 질문"],
+        desc: "내담자의 감정적 반응과 불안을 가라앉히고 인지적 성찰을 촉진하기 위해, 문제의 내용보다 관계 속에서 무엇이 어떻게 일어나고 있는지 묻는 보웬의 질문 기법이다."
+      },
+      {
+        id: 26,
+        category: "2. 보웬의 다세대 가족치료",
+        answer: "코칭",
+        aliases: ["치료적 코칭"],
+        desc: "치료자가 내담자의 문제를 직접 대신 해결해주지 않고, 내담자 스스로 원가족의 삼각관계를 이해하고 탈삼각화를 실천할 수 있도록 조언하고 안내하는 역할이다."
+      },
+
+      // 3. 사티어의 경험적 가족치료 (13문항)
+      {
+        id: 27,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "자아존중감",
+        aliases: ["자존감"],
+        desc: "사티어 모델에서 인간 성장의 핵심 요소로, 자기 자신을 가치 있고 사랑받을 만한 존재로 여기며 스스로를 신뢰하고 수용하는 내적 태도이다."
+      },
+      {
+        id: 28,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "일치성",
+        aliases: ["일치적 의사소통", "일치형"],
+        desc: "자신(Self), 타인(Other), 상황(Context)의 세 요소를 모두 존중하며, 내면의 감정과 생각, 언어적 표현과 비언어적 행동이 조화를 이루는 건강한 의사소통 방식이다."
+      },
+      {
+        id: 29,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "회유형",
+        aliases: ["회유적 의사소통"],
+        desc: "스트레스 상황에서 타인과 상황은 존중하지만 자신의 내면과 욕구는 무시하며, 갈등을 피하기 위해 무조건 동의하고 사과하며 비위를 맞추는 역기능적 의사소통 유형이다."
+      },
+      {
+        id: 30,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "비난형",
+        aliases: ["비난적 의사소통"],
+        desc: "자신과 상황은 중요시하지만 타인을 무시하며, 자신의 약함을 감추기 위해 상대방을 공격하고 탓하며 지배하려 드는 역기능적 의사소통 유형이다."
+      },
+      {
+        id: 31,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "초이성형",
+        aliases: ["초이성적 의사소통", "계산형"],
+        desc: "상황과 규칙, 논리만 절대시하고 자신과 타인의 감정은 철저히 배제한 채, 냉정하고 분석적이며 원칙만 따지는 역기능적 의사소통 유형이다."
+      },
+      {
+        id: 32,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "산만형",
+        aliases: ["산만한 의사소통"],
+        desc: "자신, 타인, 상황 모두를 무시하며, 주제를 갑자기 바꾸거나 엉뚱한 말과 행동을 통해 긴장된 상황을 회피하려는 역기능적 의사소통 유형이다."
+      },
+      {
+        id: 33,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "빙산 모형",
+        aliases: ["빙산모형", "개인 빙산", "내면의 빙산"],
+        desc: "수면 위에 드러난 행동과 대처방식 아래에 감정, 감정에 대한 감정, 지각, 기대, 열망, 그리고 가장 깊은 곳에 '자기(Self)'가 존재한다고 보는 사티어의 내면 탐색 틀이다."
+      },
+      {
+        id: 34,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "가족규칙",
+        aliases: ["가족 규칙"],
+        desc: "가족 내에서 무엇을 말하고 느끼고 행동해야 하는지를 규정하는 암묵적이고 당위적인 규범으로, 역기능적 가족에서는 경직되고 비인간적인 형태로 작동한다."
+      },
+      {
+        id: 35,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "가족조각",
+        aliases: ["가족 조각"],
+        desc: "가족 구성원들이 서로에 대해 느끼는 정서적 거리, 권력 관계, 의사소통 양식을 언어가 아닌 공간 배치와 신체 자세(조각상)로 시각화하여 표현하게 하는 기법이다."
+      },
+      {
+        id: 36,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "가족재구성",
+        aliases: ["가족 재구성"],
+        desc: "내담자가 원가족에서 겪었던 주요 사건과 역동을 역할극 형태로 재연함으로써, 과거 사건에 대한 지각을 새롭게 통합하고 역기능적 규칙에서 벗어나게 돕는 집단·개인 치료 기법이다."
+      },
+      {
+        id: 37,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "변화의 과정",
+        aliases: ["변화 과정", "사티어의 변화과정"],
+        desc: "기존의 익숙한 상태(현상유지)에서 외부 요소의 도입으로 혼돈을 거쳐 새로운 통합과 연습을 통해 새로운 현상유지에 이르는 6단계 성장 모델이다."
+      },
+      {
+        id: 38,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "자기 만다라",
+        aliases: ["자기만다라", "만다라"],
+        desc: "인간을 신체적, 지적, 정서적, 감각적, 상호작용적, 영양적, 맥락적, 영적 차원의 8가지 자원이 통합된 전인적 존재로 이해하는 사티어의 도구이다."
+      },
+      {
+        id: 39,
+        category: "3. 사티어의 경험적 가족치료",
+        answer: "영향력 수레바퀴",
+        aliases: ["영향력의 수레바퀴"],
+        desc: "내담자의 성장에 중요한 영향을 미쳤던 원가족 및 주변 인물들을 바퀴살 형태로 배치하여 각 인물로부터 받은 긍정적·부정적 영향을 탐색하는 도구이다."
+      },
+
+      // 4. 구조적 가족치료 (13문항)
+      {
+        id: 40,
+        category: "4. 구조적 가족치료",
+        answer: "가족구조",
+        aliases: ["가족 구조"],
+        desc: "미누친(Minuchin)이 제시한 핵심 개념으로, 가족 구성원들이 상호작용하는 방식을 조직화하는 보이지 않는 기능적 요구와 반복적인 교류 패턴의 집합이다."
+      },
+      {
+        id: 41,
+        category: "4. 구조적 가족치료",
+        answer: "하위체계",
+        aliases: ["하위 체계"],
+        desc: "전체 가족 체계 안에서 세대, 성별, 관심사, 기능에 따라 나뉘어 고유한 역할을 수행하는 소집단으로, 대표적으로 부부, 부모, 형제자매 하위체계가 있다."
+      },
+      {
+        id: 42,
+        category: "4. 구조적 가족치료",
+        answer: "경계",
+        aliases: ["경계선"],
+        desc: "하위체계 간에 누가 어떻게 참여할 수 있는지를 규정하는 보이지 않는 규칙으로, 기능적 가족은 명확한 경계를 가지며 역기능적 가족은 경직되거나 애매한 경계를 보인다."
+      },
+      {
+        id: 43,
+        category: "4. 구조적 가족치료",
+        answer: "밀착",
+        aliases: ["밀착된 경계", "혼돈"],
+        desc: "하위체계 간의 경계가 지나치게 모호하고 투과적이어서 구성원들이 서로의 삶에 과도하게 개입하고 자율성과 독립성이 침해되는 상태이다."
+      },
+      {
+        id: 44,
+        category: "4. 구조적 가족치료",
+        answer: "유리",
+        aliases: ["유리된 경계", "격리"],
+        desc: "하위체계 간의 경계가 지나치게 경직되고 폐쇄적이어서 구성원 간의 정서적 유대와 지지가 부족하고 서로 무관심하며 고립된 상태이다."
+      },
+      {
+        id: 45,
+        category: "4. 구조적 가족치료",
+        answer: "위계",
+        aliases: ["위계질서", "위계구조"],
+        desc: "가족 체계 내에서 의사결정권과 권위, 책임이 세대 간에 적절히 배분되어 있는 권력 구조로, 부모가 자녀보다 상위에서 보호와 양육의 책임을 지는 것이 기능적이다."
+      },
+      {
+        id: 46,
+        category: "4. 구조적 가족치료",
+        answer: "연합",
+        aliases: ["세대 간 연합"],
+        desc: "가족 내 두 사람이 제3자에게 대항하기 위해 손을 잡는 역기능적 관계 형태로, 특히 부모 중 한 명과 자녀가 뭉쳐 다른 부모를 배제하는 세대 간 연합이 대표적이다."
+      },
+      {
+        id: 47,
+        category: "4. 구조적 가족치료",
+        answer: "합류",
+        aliases: ["합류하기", "조이닝"],
+        desc: "치료자가 가족의 고유한 문화, 언어, 정서적 분위기와 규칙을 존중하고 수용하면서 치료적 지도력을 발휘하기 위해 가족 체계 안으로 들어가는 기법이다."
+      },
+      {
+        id: 48,
+        category: "4. 구조적 가족치료",
+        answer: "실연",
+        aliases: ["실연하기", "시연", "인액트먼트"],
+        desc: "가족이 평소 집에서 겪는 갈등이나 상호작용 패턴을 치료자에게 말로 보고하게 하는 대신, 상담실 장면에서 직접 대화하고 행동으로 재연하도록 촉진하는 기법이다."
+      },
+      {
+        id: 49,
+        category: "4. 구조적 가족치료",
+        answer: "경계 만들기",
+        aliases: ["경계만들기", "경계 설정"],
+        desc: "밀착된 가족에게는 심리적·물리적 거리를 두게 하고, 유리된 가족에게는 상호작용을 늘리게 함으로써 하위체계 간의 경계를 명확하게 재조정하는 구조적 개입이다."
+      },
+      {
+        id: 50,
+        category: "4. 구조적 가족치료",
+        answer: "균형 깨뜨리기",
+        aliases: ["균형깨뜨리기", "불균형화"],
+        desc: "경직된 가족의 항상성을 흔들기 위해 치료자가 의도적으로 가족 내 약자나 특정 구성원의 편을 들어줌으로써 기존의 역기능적 권력 균형을 변화시키는 기법이다."
+      },
+      {
+        id: 51,
+        category: "4. 구조적 가족치료",
+        answer: "우회 연합",
+        aliases: ["우회연합", "갈등 우회"],
+        desc: "부부가 자신들의 직접적인 갈등을 회피하기 위해 자녀에게 비난을 돌리거나 자녀를 지나치게 과보호하면서 부부 갈등을 덮어두는 삼각관계 형태이다."
+      },
+      {
+        id: 52,
+        category: "4. 구조적 가족치료",
+        answer: "가족지도",
+        aliases: ["가족 지도", "구조적 지도"],
+        desc: "가족 내 하위체계, 경계의 특성(명확·경직·모호), 연합, 갈등, 우회 등의 구조적 역동을 간단한 선과 기호로 시각화한 미누친의 사정 도구이다."
+      },
+
+      // 5. 전략적 가족치료 (13문항)
+      {
+        id: 53,
+        category: "5. 전략적 가족치료",
+        answer: "문제를 유지하는 상호작용",
+        aliases: ["문제유지 상호작용", "문제 유지 행동"],
+        desc: "MRI 상호작용 모델의 핵심 관점으로, 과거의 원인보다 현재 가족 구성원들이 문제를 해결하려고 반복하는 상호작용 연쇄가 오히려 문제를 지속시킨다고 본다."
+      },
+      {
+        id: 54,
+        category: "5. 전략적 가족치료",
+        answer: "시도된 해결책",
+        aliases: ["시도된 해결방안", "잘못된 해결시도"],
+        desc: "가족이 문제를 없애기 위해 상식적으로 반복해 온 노력(예: 더 강하게 통제하기, 회피하기)이 역설적으로 문제를 악화시키고 고착화하는 핵심 기제이다."
+      },
+      {
+        id: 55,
+        category: "5. 전략적 가족치료",
+        answer: "일차적 변화",
+        aliases: ["1차적 변화", "일차 변화"],
+        desc: "가족 체계의 근본적인 규칙이나 구조는 변하지 않은 채, 기존 틀 안에서 행동의 빈도나 강도만 달라지는 피상적이고 일시적인 변화이다."
+      },
+      {
+        id: 56,
+        category: "5. 전략적 가족치료",
+        answer: "이차적 변화",
+        aliases: ["2차적 변화", "이차 변화"],
+        desc: "체계 자체의 기본 규칙과 전제가 전환됨으로써 문제를 유지하던 상호작용의 악순환이 근본적으로 중단되는 질적 변화이다."
+      },
+      {
+        id: 57,
+        category: "5. 전략적 가족치료",
+        answer: "지시",
+        aliases: ["지시하기", "직접적 지시"],
+        desc: "전략적 가족치료의 핵심 개입 기법으로, 가족이 기존의 역기능적 상호작용과 다른 새로운 행동을 하도록 치료자가 구체적인 과제나 행동을 처방하는 것이다."
+      },
+      {
+        id: 58,
+        category: "5. 전략적 가족치료",
+        answer: "증상 처방",
+        aliases: ["증상처방", "역설적 지시", "역설적 개입"],
+        desc: "통제할 수 없다고 여겨지던 증상이나 문제 행동을 의도적으로 더 자주, 혹은 정해진 시간에 수행하도록 지시함으로써 증상에 대한 통제권을 갖게 하는 역설적 기법이다."
+      },
+      {
+        id: 59,
+        category: "5. 전략적 가족치료",
+        answer: "재명명",
+        aliases: ["재정의", "리프레이밍"],
+        desc: "문제 행동이나 증상이 지닌 부정적 의미를 가족이 수용할 수 있는 긍정적이고 관계적인 의도로 새롭게 해석하여 행동의 변화를 이끌어내는 기법이다."
+      },
+      {
+        id: 60,
+        category: "5. 전략적 가족치료",
+        answer: "고된 체험 기법",
+        aliases: ["고된 체험", "시련 기법"],
+        desc: "헤일리(Haley)가 제시한 기법으로, 내담자가 증상을 나타낼 때마다 증상보다 더 번거롭고 힘들지만 건설적인 과제를 수행하게 하여 증상을 포기하도록 유도한다."
+      },
+      {
+        id: 61,
+        category: "5. 전략적 가족치료",
+        answer: "순환질문",
+        aliases: ["순환 질문", "순환적 질문"],
+        desc: "초기 밀란 모델의 대표적 면담 기법으로, 한 구성원에게 다른 두 구성원 간의 관계나 반응의 차이에 대해 질문함으로써 가족의 관계망과 순환적 역동을 드러낸다."
+      },
+      {
+        id: 62,
+        category: "5. 전략적 가족치료",
+        answer: "가설설정",
+        aliases: ["가설 설정"],
+        desc: "밀란 학파에서 치료팀이 면담 전·후에 가족의 증상이 가족 체계 내에서 어떤 기능을 수행하는지에 대해 체계적이고 잠정적인 설명 틀을 세우는 과정이다."
+      },
+      {
+        id: 63,
+        category: "5. 전략적 가족치료",
+        answer: "중립성",
+        aliases: ["치료적 중립성"],
+        desc: "치료자가 가족 내 어느 특정 개인이나 하위체계와도 동맹을 맺지 않고 모든 구성원의 입장을 동등하게 수용하며 호기심을 유지하는 밀란 모델의 치료자 태도이다."
+      },
+      {
+        id: 64,
+        category: "5. 전략적 가족치료",
+        answer: "긍정적 의미부여",
+        aliases: ["긍정적 의미 부여", "긍정적 함축"],
+        desc: "밀란 모델의 핵심 개입으로, 지목된 환자의 증상뿐만 아니라 가족 전체의 행동을 가족의 결속과 항상성을 지키려는 선의의 희생적 노력으로 재해석해주는 기법이다."
+      },
+      {
+        id: 65,
+        category: "5. 전략적 가족치료",
+        answer: "가족의식",
+        aliases: ["가족 의식", "의식 처방"],
+        desc: "밀란 학파가 개발한 기법으로, 가족 내의 모순된 규칙이나 미해결된 갈등을 극복하도록 모든 구성원이 정해진 시간과 장소에서 수행하는 상징적 행동 절차를 처방하는 것이다."
+      },
+
+      // 6. 해결중심 가족치료 (11문항)
+      {
+        id: 66,
+        category: "6. 해결중심 가족치료",
+        answer: "예외질문",
+        aliases: ["예외 질문"],
+        desc: "문제가 발생했을 법한 상황임에도 불구하고 문제가 일어나지 않았거나 덜 심각했던 성공 경험을 탐색하여 내담자의 자원과 해결 능력을 발견하는 질문이다."
+      },
+      {
+        id: 67,
+        category: "6. 해결중심 가족치료",
+        answer: "기적질문",
+        aliases: ["기적 질문"],
+        desc: "밤사이 기적이 일어나 현재의 문제가 모두 해결되었다면 다음 날 아침 무엇이 달라져 있을지 구체적으로 묘사하게 하여 치료 목표를 명료화하는 질문이다."
+      },
+      {
+        id: 68,
+        category: "6. 해결중심 가족치료",
+        answer: "척도질문",
+        aliases: ["척도 질문"],
+        desc: "문제의 심각도, 변화에 대한 동기, 목표 달성 정도 등을 1점부터 10점까지의 숫자로 표현하게 하여 모호한 상태를 구체화하고 작은 진전을 측정하는 질문이다."
+      },
+      {
+        id: 69,
+        category: "6. 해결중심 가족치료",
+        answer: "대처질문",
+        aliases: ["대처 질문"],
+        desc: "절망적이고 극심한 위기 상황 속에서도 내담자가 포기하지 않고 지금까지 어떻게 견디고 버텨왔는지를 물음으로써 내담자의 생존력과 강점을 일깨우는 질문이다."
+      },
+      {
+        id: 70,
+        category: "6. 해결중심 가족치료",
+        answer: "관계성 질문",
+        aliases: ["관계성질문", "관계 질문"],
+        desc: "내담자에게 중요한 타인(배우자, 부모, 친구 등)의 시각에서 내담자의 변화나 강점이 어떻게 보일지를 묻는 질문으로, 상호작용적 관점을 확장한다."
+      },
+      {
+        id: 71,
+        category: "6. 해결중심 가족치료",
+        answer: "상담 전 변화",
+        aliases: ["상담 전 변화 질문", "치료 전 변화"],
+        desc: "내담자가 상담을 예약한 시점부터 첫 회기에 참석하기 전까지 이미 일어난 긍정적 변화를 탐색하여 변화가 이미 시작되었음을 확인하는 개념이다."
+      },
+      {
+        id: 72,
+        category: "6. 해결중심 가족치료",
+        answer: "방문형",
+        aliases: ["방문형 관계", "방문객형"],
+        desc: "타인의 강요나 의뢰로 상담실에 왔으며, 자신에게 문제가 없거나 상담을 통해 바꿀 목표가 없다고 인식하는 내담자 유형이다."
+      },
+      {
+        id: 73,
+        category: "6. 해결중심 가족치료",
+        answer: "불평형",
+        aliases: ["불평형 관계"],
+        desc: "문제는 상세히 호소하지만 문제의 원인과 해결 책임이 자신이 아닌 배우자나 자녀 등 타인에게 있다고 보며 자신은 행동할 의사가 없는 내담자 유형이다."
+      },
+      {
+        id: 74,
+        category: "6. 해결중심 가족치료",
+        answer: "고객형",
+        aliases: ["고객형 관계"],
+        desc: "자신이 해결하고자 하는 목표가 분명하고, 목표 달성을 위해 스스로 무언가 노력하고 행동할 준비가 되어 있는 내담자 유형이다."
+      },
+      {
+        id: 75,
+        category: "6. 해결중심 가족치료",
+        answer: "칭찬",
+        aliases: ["칭찬과 메시지", "치료적 피드백"],
+        desc: "회기 말미에 치료자가 내담자의 강점, 자원, 성공 경험을 진심으로 인정하고 지지함으로써 내담자의 자기효능감을 높이고 과제 수행의 동기를 강화하는 개입이다."
+      },
+      {
+        id: 76,
+        category: "6. 해결중심 가족치료",
+        answer: "잘 형성된 목표",
+        aliases: ["목표 설정", "목표설정"],
+        desc: "내담자에게 중요하며, 작고 구체적이며, 문제의 부재가 아닌 긍정적 행동의 존재로 표현되고, 현실적으로 성취 가능한 해결중심 목표 설정 원칙이다."
+      },
+
+      // 7. 이야기치료 (9문항)
+      {
+        id: 77,
+        category: "7. 이야기치료",
+        answer: "외재화",
+        aliases: ["외재화하기", "문제의 외재화"],
+        desc: "'사람이 문제인 것이 아니라 문제가 문제다'라는 철학 아래, 문제를 내담자의 정체성에서 분리하여 별개의 독립된 실체로 객관화해 다루는 이야기치료의 핵심 기법이다."
+      },
+      {
+        id: 78,
+        category: "7. 이야기치료",
+        answer: "문제로 포화된 이야기",
+        aliases: ["문제 포화 이야기", "지배적 이야기"],
+        desc: "내담자가 자신의 삶과 정체성을 오직 실패, 결핍, 증상이라는 부정적 관점으로만 해석하고 지배당해 온 지배적 서사를 뜻한다."
+      },
+      {
+        id: 79,
+        category: "7. 이야기치료",
+        answer: "독특한 결과",
+        aliases: ["독특한결과", "반짝이는 순간"],
+        desc: "문제로 포화된 지배적 이야기의 예측과 달리, 내담자가 문제의 영향력에 저항했거나 문제에서 벗어났던 예외적이고 빛나는 경험이나 사건을 가리킨다."
+      },
+      {
+        id: 80,
+        category: "7. 이야기치료",
+        answer: "재저작",
+        aliases: ["재저작하기", "대안적 이야기 구성"],
+        desc: "발견된 독특한 결과들을 행동의 지평과 정체성의 지평을 통해 연결함으로써, 내담자의 희망과 가치관이 반영된 새롭고 선호하는 대안적 이야기를 만들어가는 과정이다."
+      },
+      {
+        id: 81,
+        category: "7. 이야기치료",
+        answer: "담론의 해체",
+        aliases: ["해체", "해체적 질문"],
+        desc: "내담자를 억압하고 문제로 규정하게 만드는 사회·문화적 고정관념과 당연시된 지배적 담론의 출처와 권력 작용을 질문하여 그 영향력을 약화시키는 작업이다."
+      },
+      {
+        id: 82,
+        category: "7. 이야기치료",
+        answer: "회원재구성",
+        aliases: ["회원 재구성", "리멤버링"],
+        desc: "내담자의 삶에 긍정적 영향을 미쳤던 중요한 인물(과거의 스승, 조부모, 가상 인물 등)과의 연결을 회복하고 의미화하여 내담자의 정체성 지지망을 강화하는 기법이다."
+      },
+      {
+        id: 83,
+        category: "7. 이야기치료",
+        answer: "외부증인",
+        aliases: ["외부 증인", "외부증인 집단", "반영팀"],
+        desc: "내담자의 새로운 대안적 이야기에 청중으로 참여하여, 평가나 조언 대신 내담자의 이야기가 자신에게 어떤 울림을 주었는지 공명함으로써 변화를 지지하는 사람들이다."
+      },
+      {
+        id: 84,
+        category: "7. 이야기치료",
+        answer: "탈중심적이나 영향력 있는 위치",
+        aliases: ["탈중심적 위치", "치료자의 위치", "탈중심적이고 영향력 있는 위치"],
+        desc: "치료자가 전문가로서 해답을 주도하는 중심 자리를 내려놓되(탈중심적), 내담자가 자신의 지식과 기술을 발견하도록 돕는 질문과 비계를 제공하는(영향력 있는) 치료자의 자세이다."
+      },
+      {
+        id: 85,
+        category: "7. 이야기치료",
+        answer: "치료적 문서",
+        aliases: ["치료적 편지", "수료증", "문서화"],
+        desc: "회기 중에 발견된 내담자의 새로운 정체성과 성취를 편지, 선언문, 수료증 등의 글로 기록하여 전달함으로써 대안적 이야기의 지속력을 높이는 개입이다."
+      }
+    ];
+
+    // State Management (localStorage)
+    const STORAGE_KEY_MASTERED = 'ft_quiz_mastered_v1';
+    const STORAGE_KEY_WRONG = 'ft_quiz_wrong_v1';
+
+    let masteredIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_MASTERED) || '[]'));
+    let wrongIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_WRONG) || '[]'));
+
+    // Quiz Session State
+    let currentPool = [];
+    let currentIndex = 0;
+    let sessionCorrect = 0;
+    let sessionAnswered = 0;
+    let currentAnsweredState = false;
+
+    // Wrong Quiz Mode State
+    let wrongPool = [];
+    let wrongIndex = 0;
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY_MASTERED, JSON.stringify([...masteredIds]));
+      localStorage.setItem(STORAGE_KEY_WRONG, JSON.stringify([...wrongIds]));
+      updateHeaderBadges();
+    }
+
+    function updateHeaderBadges() {
+      document.getElementById('mastered-count').textContent = masteredIds.size;
+      document.getElementById('wrong-count').textContent = wrongIds.size;
+      document.getElementById('tab-wrong-badge').textContent = wrongIds.size;
+    }
+
+    // 초성 추출 함수
+    function getChosung(str) {
+      const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+      let result = '';
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i) - 44032;
+        if (code >= 0 && code <= 11171) {
+          result += CHOSUNG[Math.floor(code / 588)];
+        } else {
+          result += str[i];
+        }
+      }
+      return result;
+    }
+
+    // 답안 정규화 (공백, 괄호, 하이픈 제거 및 소문자화)
+    function normalizeText(text) {
+      return text.replace(/[\s\-_()·]/g, '').toLowerCase();
+    }
+
+    function checkIsCorrect(userInput, questionObj) {
+      const normUser = normalizeText(userInput);
+      if (!normUser) return false;
+      const validAnswers = [questionObj.answer, ...(questionObj.aliases || [])];
+      return validAnswers.some(ans => normalizeText(ans) === normUser);
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      ['quiz', 'wrong', 'dict'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.add('hidden');
+        document.getElementById(`tab-${name}`).classList.remove('tab-active');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabName}`).classList.add('tab-active');
+
+      if (tabName === 'wrong') {
+        renderWrongList();
+      } else if (tabName === 'dict') {
+        renderDictionary();
+      }
+    }
+
+    // Initialize Quiz
+    function initQuiz() {
+      const selectedCat = document.getElementById('category-select').value;
+      const shouldShuffle = document.getElementById('shuffle-toggle').checked;
+
+      let filtered = selectedCat === 'ALL'
+        ? [...QUESTIONS]
+        : QUESTIONS.filter(q => q.category === selectedCat);
+
+      if (shouldShuffle) {
+        for (let i = filtered.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+        }
+      }
+
+      currentPool = filtered;
+      currentIndex = 0;
+      sessionCorrect = 0;
+      sessionAnswered = 0;
+
+      document.getElementById('quiz-complete-card').classList.add('hidden');
+      document.getElementById('quiz-card').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= currentPool.length) {
+        showQuizComplete();
+        return;
+      }
+
+      const q = currentPool[currentIndex];
+      currentAnsweredState = false;
+
+      document.getElementById('q-category').textContent = q.category;
+      document.getElementById('q-description').textContent = q.desc;
+
+      // Status badge
+      const badge = document.getElementById('q-status-badge');
+      if (wrongIds.has(q.id)) {
+        badge.innerHTML = '<span class="text-rose-600 font-semibold">🚨 오답노트 등록 문항</span>';
+      } else if (masteredIds.has(q.id)) {
+        badge.innerHTML = '<span class="text-emerald-600 font-semibold">✅ 암기 완료 문항</span>';
+      } else {
+        badge.textContent = `문항 #${q.id}`;
+      }
+
+      // Reset UI elements
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('feedback-box').classList.add('hidden');
+      document.getElementById('override-correct-btn').classList.add('hidden');
+
+      const input = document.getElementById('answer-input');
+      input.value = '';
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById('submit-btn').disabled = false;
+      document.getElementById('submit-btn').classList.remove('opacity-50');
+
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      const total = currentPool.length;
+      const currentNum = Math.min(currentIndex + 1, total);
+      document.getElementById('quiz-progress-text').textContent = `문제 ${currentNum} / ${total}`;
+      const pct = total > 0 ? Math.round((currentIndex / total) * 100) : 0;
+      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+
+      const rate = sessionAnswered > 0 ? Math.round((sessionCorrect / sessionAnswered) * 100) : 0;
+      document.getElementById('quiz-score-text').textContent = `현재 세션 정답률: ${rate}% (${sessionCorrect}/${sessionAnswered})`;
+    }
+
+    function showHint() {
+      const q = currentPool[currentIndex];
+      document.getElementById('hint-text').textContent = getChosung(q.answer);
+      document.getElementById('hint-box').classList.remove('hidden');
+      document.getElementById('answer-input').focus();
+    }
+
+    function handleAnswerSubmit(e) {
+      e.preventDefault();
+      if (currentAnsweredState) {
+        nextQuestion();
+        return;
+      }
+
+      const inputVal = document.getElementById('answer-input').value.trim();
+      if (!inputVal) return;
+
+      const q = currentPool[currentIndex];
+      const isCorrect = checkIsCorrect(inputVal, q);
+      finalizeAnswer(isCorrect, inputVal);
+    }
+
+    function skipQuestion() {
+      if (currentAnsweredState) return;
+      finalizeAnswer(false, '(건너뜀)');
+    }
+
+    function finalizeAnswer(isCorrect, userText) {
+      currentAnsweredState = true;
+      sessionAnswered++;
+
+      const q = currentPool[currentIndex];
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackAnswer = document.getElementById('feedback-answer');
+      const feedbackNote = document.getElementById('feedback-note');
+      const overrideBtn = document.getElementById('override-correct-btn');
+
+      feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+
+      if (isCorrect) {
+        sessionCorrect++;
+        masteredIds.add(q.id);
+        wrongIds.delete(q.id);
+
+        feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+        feedbackTitle.textContent = '⭕ 정답입니다!';
+        feedbackAnswer.innerHTML = `핵심 키워드: <strong class="text-base underline">${q.answer}</strong>`;
+        feedbackNote.textContent = q.aliases && q.aliases.length > 0 ? `(동의어/유사표기 인정: ${q.aliases.join(', ')})` : '';
+        overrideBtn.classList.add('hidden');
+      } else {
+        wrongIds.add(q.id);
+        masteredIds.delete(q.id);
+
+        feedbackBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+        feedbackTitle.textContent = `❌ 오답입니다 (입력: ${userText})`;
+        feedbackAnswer.innerHTML = `정답 키워드: <strong class="text-base underline">${q.answer}</strong>`;
+        feedbackNote.textContent = '자동으로 [오답 노트]에 저장되었습니다. (Enter 키를 누르면 다음 문제로 넘어갑니다)';
+        overrideBtn.classList.remove('hidden');
+      }
+
+      saveProgress();
+      updateProgressUI();
+      document.getElementById('next-btn').focus();
+    }
+
+    function markCurrentAsCorrect() {
+      const q = currentPool[currentIndex];
+      if (!wrongIds.has(q.id)) return;
+
+      wrongIds.delete(q.id);
+      masteredIds.add(q.id);
+      sessionCorrect++;
+      saveProgress();
+      updateProgressUI();
+
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.classList.remove('bg-rose-50', 'border-rose-200', 'text-rose-900');
+      feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+      document.getElementById('feedback-title').textContent = '⭕ 정답으로 정정 처리되었습니다!';
+      document.getElementById('feedback-note').textContent = '오답 노트에서 제외되었습니다.';
+      document.getElementById('override-correct-btn').classList.add('hidden');
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      renderQuestion();
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+      }
+    }
+
+    function showQuizComplete() {
+      document.getElementById('quiz-card').classList.add('hidden');
+      document.getElementById('quiz-complete-card').classList.remove('hidden');
+      document.getElementById('quiz-progress-bar').style.width = '100%';
+      const rate = sessionAnswered > 0 ? Math.round((sessionCorrect / sessionAnswered) * 100) : 0;
+      document.getElementById('complete-summary').textContent =
+        `총 ${currentPool.length}문제 중 ${sessionAnswered}문제를 풀었고, 정답률은 ${rate}%입니다. 현재 오답 노트에는 ${wrongIds.size}문제가 있습니다.`;
+    }
+
+    function resetAllProgress() {
+      if (!confirm('암기 완료 및 오답 노트 기록을 모두 초기화할까요?')) return;
+      masteredIds.clear();
+      wrongIds.clear();
+      saveProgress();
+      initQuiz();
+      renderWrongList();
+    }
+
+    // Wrong Note Functions
+    function renderWrongList() {
+      const container = document.getElementById('wrong-list-container');
+      const startBtn = document.getElementById('start-wrong-quiz-btn');
+      const wrongQuestions = QUESTIONS.filter(q => wrongIds.has(q.id));
+
+      if (wrongQuestions.length === 0) {
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-40', 'cursor-not-allowed');
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <p class="text-2xl">✨</p>
+            <p class="font-semibold text-slate-700">현재 오답 노트가 비어 있습니다!</p>
+            <p class="text-xs text-slate-500">실전 퀴즈를 풀면서 틀린 문제가 생기면 이곳에 자동으로 모입니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      startBtn.disabled = false;
+      startBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+
+      container.innerHTML = wrongQuestions.map(q => `
+        <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-semibold bg-rose-50 text-rose-700 px-2 py-0.5 rounded">${q.category}</span>
+              <span class="text-sm font-bold text-indigo-700">${q.answer}</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">${q.desc}</p>
+          </div>
+          <button onclick="removeSingleWrong(${q.id})" class="self-end sm:self-center text-xs border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-slate-500 px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors">
+            ✓ 암기 완료 처리
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function removeSingleWrong(id) {
+      wrongIds.delete(id);
+      masteredIds.add(id);
+      saveProgress();
+      renderWrongList();
+    }
+
+    function clearWrongNotes() {
+      if (wrongIds.size === 0) return;
+      if (!confirm('오답 노트의 모든 항목을 비우시겠습니까?')) return;
+      wrongIds.clear();
+      saveProgress();
+      closeWrongQuizMode();
+      renderWrongList();
+    }
+
+    // Wrong Quiz Sub-mode
+    function startWrongQuizMode() {
+      wrongPool = QUESTIONS.filter(q => wrongIds.has(q.id));
+      if (wrongPool.length === 0) return;
+      wrongIndex = 0;
+      document.getElementById('wrong-quiz-box').classList.remove('hidden');
+      renderWrongQuestion();
+    }
+
+    function closeWrongQuizMode() {
+      document.getElementById('wrong-quiz-box').classList.add('hidden');
+      renderWrongList();
+    }
+
+    function renderWrongQuestion() {
+      if (wrongPool.length === 0 || wrongIndex >= wrongPool.length) {
+        alert('오답 복습 테스트를 모두 마쳤습니다!');
+        closeWrongQuizMode();
+        return;
+      }
+      const q = wrongPool[wrongIndex];
+      document.getElementById('wq-category').textContent = `[오답 복습 ${wrongIndex + 1}/${wrongPool.length}] ${q.category}`;
+      document.getElementById('wq-description').textContent = q.desc;
+      document.getElementById('wq-hint-box').classList.add('hidden');
+      document.getElementById('wq-feedback').classList.add('hidden');
+      const input = document.getElementById('wq-input');
+      input.value = '';
+      input.focus();
+    }
+
+    function showWrongHint() {
+      const q = wrongPool[wrongIndex];
+      document.getElementById('wq-hint-text').textContent = getChosung(q.answer);
+      document.getElementById('wq-hint-box').classList.remove('hidden');
+    }
+
+    function handleWrongQuizSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('wq-input').value.trim();
+      if (!val) return;
+      const q = wrongPool[wrongIndex];
+      const fb = document.getElementById('wq-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+      if (checkIsCorrect(val, q)) {
+        wrongIds.delete(q.id);
+        masteredIds.add(q.id);
+        saveProgress();
+        fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+        fb.innerHTML = `<strong>⭕ 정답입니다!</strong> 오답 노트에서 자동으로 제외되었습니다. (정답: <u>${q.answer}</u>)`;
+      } else {
+        fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        fb.innerHTML = `<strong>❌ 다시 확인해보세요!</strong> 정답은 <u>${q.answer}</u> 입니다.`;
+      }
+    }
+
+    function nextWrongQuestion() {
+      wrongIndex++;
+      renderWrongQuestion();
+    }
+
+    // Dictionary Mode
+    function renderDictionary() {
+      const cat = document.getElementById('dict-category-filter').value;
+      const keyword = document.getElementById('dict-search').value.trim().toLowerCase();
+      const isBlind = document.getElementById('blind-mode-toggle').checked;
+
+      const filtered = QUESTIONS.filter(q => {
+        const matchCat = cat === 'ALL' || q.category === cat;
+        const matchText = !keyword ||
+          q.answer.toLowerCase().includes(keyword) ||
+          q.desc.toLowerCase().includes(keyword) ||
+          (q.aliases && q.aliases.some(a => a.toLowerCase().includes(keyword)));
+        return matchCat && matchText;
+      });
+
+      const container = document.getElementById('dict-list-container');
+      container.innerHTML = filtered.map(q => `
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${q.category}</span>
+            ${wrongIds.has(q.id) ? '<span class="text-[11px] text-rose-600 font-semibold">🚨 오답</span>' : ''}
+          </div>
+          <div class="pt-0.5">
+            ${isBlind
+              ? `<button onclick="this.outerHTML='<span class=\'font-bold text-indigo-700 text-base\'>${q.answer}</span>'" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold px-3 py-1 rounded-md">클릭하여 정답 확인 (${getChosung(q.answer)})</button>`
+              : `<span class="font-bold text-indigo-700 text-base">${q.answer}</span>`
+            }
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">${q.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // Initialize App on Load
+    updateHeaderBadges();
+    initQuiz();
+  </script>
+</body>
+</html>
